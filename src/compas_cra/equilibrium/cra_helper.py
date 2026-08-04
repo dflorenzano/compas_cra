@@ -58,8 +58,11 @@ def friction_setup(assembly, mu, penalty=False, friction_net=False):
     return afr
 
 
-def external_force_setup(assembly, density):
+def external_force_setup(assembly, density, loads=None):
     """Set up external force vector.
+
+    Self-weight is applied to every block from its volume and density. Additional
+    loads, if given, are superposed on top of it.
 
     Parameters
     ----------
@@ -68,11 +71,24 @@ def external_force_setup(assembly, density):
     density : float
         Density of the material.
         If density attribute is not set, optimisation will use this density value.
+    loads : dict, optional
+        Additional external loads applied at block centroids, as
+        ``{node_key: [fx, fy, fz, mx, my, mz]}``, in the same units as self-weight.
+        Keys are assembly graph node keys. A shorter sequence is padded with zeros,
+        so ``[fx, fy, fz]`` applies a force with no moment.
+        Loads on support blocks are ignored: supports are excluded from the
+        equilibrium system, so anything applied to them is absorbed by the support.
 
     Returns
     -------
     :class:`~numpy.ndarray`
         External force p.
+
+    Raises
+    ------
+    ValueError
+        If a key in ``loads`` is not a node of the assembly graph, or if a load has
+        more than six components.
 
     """
     free = free_nodes(assembly)
@@ -85,7 +101,17 @@ def external_force_setup(assembly, density):
         block = assembly.node_block(node)
         index = key_index[node]
         p[index][2] = -block.volume() * (block.attributes["density"] if "density" in block.attributes else density)
-        print((block.attributes["density"] if "density" in block.attributes else density))
+
+    if loads:
+        for node, load in loads.items():
+            if node not in key_index:
+                raise ValueError(f"Load applied to node {node!r}, which is not in the assembly graph.")
+            components = list(load)
+            if len(components) > 6:
+                raise ValueError(f"Load on node {node!r} has {len(components)} components; expected at most 6 [fx, fy, fz, mx, my, mz].")
+            index = key_index[node]
+            for i, value in enumerate(components):
+                p[index][i] += value
 
     p = np.array(p, dtype=float)
     p = p[free, :].reshape((-1, 1), order="C")

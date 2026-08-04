@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added optional `loads` argument to `cra_solve`, `cra_penalty_solve`, `rbe_solve` and `external_force_setup`, applying external forces and moments at block centroids on top of self-weight.
 * Added instructions for fixing problems on Windows.
 
 ### Changed
 
 * Replaced kernel-layer `MatrixConstraint` with standard `pyo.Constraint` rules in `static_equilibrium_constraints` for compatibility with recent Pyomo versions.
 * Pinned Python to `< 3.14` for viewer compatibility.
+* Removed a stray `print` of the block density from `external_force_setup`, which emitted one line per block on every solve.
 
 ### Removed
 

@@ -28,6 +28,7 @@ def cra_penalty_solve(
     eps: float = 1e-4,
     verbose: bool = False,
     timer: bool = False,
+    loads: dict = None,
 ) -> Assembly:
     r"""CRA solver with penalty formulation using Pyomo + IPOPT.
 
@@ -47,6 +48,10 @@ def cra_penalty_solve(
         Print information during the execution of the algorithm.
     timer : bool, optional
         Time the solving time.
+    loads : dict, optional
+        Additional external loads applied at block centroids, as
+        ``{node_key: [fx, fy, fz, mx, my, mz]}``, in the same units as self-weight.
+        Superposed on top of self-weight. Loads on support blocks are ignored.
 
     Returns
     -------
@@ -107,7 +112,7 @@ def cra_penalty_solve(
     aeq = equilibrium_setup(assembly, penalty=False)
     aeq_b = equilibrium_setup(assembly, penalty=True)
     afr_b = friction_setup(assembly, mu, penalty=True)
-    p = external_force_setup(assembly, density)
+    p = external_force_setup(assembly, density, loads)
 
     model.d = aeq.toarray().T @ model.array_q
     model.forces = f_basis * model.array_f[:, np.newaxis]  # force x in global coordinate

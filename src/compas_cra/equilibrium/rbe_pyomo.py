@@ -23,6 +23,7 @@ def rbe_solve(
     density: float = 1.0,
     verbose: bool = False,
     timer: bool = False,
+    loads: dict = None,
 ) -> Assembly:
     r"""RBE solver with penalty formulation using Pyomo + IPOPT.
 
@@ -38,6 +39,10 @@ def rbe_solve(
         Print information during the execution of the algorithm.
     timer : bool, optional
         Time the solving time.
+    loads : dict, optional
+        Additional external loads applied at block centroids, as
+        ``{node_key: [fx, fy, fz, mx, my, mz]}``, in the same units as self-weight.
+        Superposed on top of self-weight. Loads on support blocks are ignored.
 
     Returns
     -------
@@ -78,7 +83,7 @@ def rbe_solve(
 
     aeq_b = equilibrium_setup(assembly, penalty=True)
     afr_b = friction_setup(assembly, mu, penalty=True)
-    p = external_force_setup(assembly, density)
+    p = external_force_setup(assembly, density, loads)
 
     obj_rbe = objectives("rbe", (0, 1e0, 1e6, 1e0))
     eq_con, fr_con = static_equilibrium_constraints(model, aeq_b, afr_b, p)
